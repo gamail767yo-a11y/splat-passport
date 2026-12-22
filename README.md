@@ -6,6 +6,8 @@
 
 [**View the demo — no installation**](https://gamail767yo-a11y.github.io/splat-passport/) · [Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
 
+[Worked example: A distant point made the whole scene look empty](docs/field-note.md)
+
 ### See what a single distant splat can do
 
 Both engines received the same original synthetic 262-vertex PLY. The default full-extent camera produced blank frames. Fitting the camera to the central bounds with `--trim-frame-percent 1` recovered a view without removing points.
