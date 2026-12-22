@@ -1,14 +1,32 @@
 # Splat Passport
 
-**Capture the same local Gaussian splat in two web renderers, with a reproducible camera.**
+**Capture one Gaussian splat in Spark and PlayCanvas with the same camera.** This local TypeScript CLI produces side-by-side PNGs and a machine-readable report when a splat looks wrong in one viewer. It never edits, converts or uploads the source file.
 
-Splat Passport is a TypeScript CLI for gathering a compact reproduction when a scene looks wrong in one viewer. It inspects a local file and can produce PNGs from Spark and PlayCanvas alongside a machine-readable report, so someone else can see exactly what was tested. It does not edit, convert, upload, or publish the splat. The browser uses a temporary local viewer; setup downloads packages and Chromium, not your scene.
+[Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
+
+### See what a single distant splat can do
+
+Both engines received the same original synthetic 262-vertex PLY. The default full-extent camera produced blank frames. Fitting the camera to the central bounds with `--trim-frame-percent 1` recovered a view without removing points.
+
+| Full extent (Spark, 0 non-background pixels) | 1% framing trim (Spark, 34,359 non-background pixels) |
+| --- | --- |
+| ![Actual Spark full-extent capture, near-uniform](evidence/outlier-full/spark.png) | ![Actual Spark trimmed-framing capture, visible colored scene](evidence/outlier-trimmed/spark.png) |
+
+PlayCanvas observed 0 / 30,978 foreground pixels in the same two tests. [Compare actual full captures](evidence/outlier-full/report.json) and [trimmed captures](evidence/outlier-trimmed/report.json), including both engines, camera, bounds and browser. These tests used software WebGL2 on a synthetic scene; the counts are image-health observations, not an engine-quality or similarity score.
+
+**Without installation:** see the [original full Spark PNG](evidence/outlier-full/spark.png), [trimmed Spark PNG](evidence/outlier-trimmed/spark.png), [full PlayCanvas PNG](evidence/outlier-full/playcanvas.png) and [trimmed PlayCanvas PNG](evidence/outlier-trimmed/playcanvas.png) directly in the repository.
+
+**Scope:** v0.2 reads a static binary little-endian DC-only Gaussian PLY subset, not general PLY or SOG/SPZ/RAD. The CLI requires Node 22+, and capture requires the pinned Chromium. Safari, mobile and physical Mac GPU behavior are not verified.
 
 ## Try it from source
 
-Use Node.js 22 or later and npm. Start in the extracted source directory:
+Use Node.js 22 or later and npm. Use the source checkout below or extract a source archive.
+
+From a new source checkout:
 
 ```sh
+git clone https://github.com/gamail767yo-a11y/splat-passport.git
+cd splat-passport
 npm ci
 npm run build
 ```
@@ -109,5 +127,7 @@ distant outliers dominated camera depth bounds and caused a different sorting
 artifact. The reported upstream issue is closed; Splat Passport does not
 reproduce that renderer bug or prove renderers equivalent. This additional
 camera mode instead makes bounds-driven framing easier to diagnose.
+
+Contributions and small reproductions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). For release/source archive checks, see [docs/releasing.md](docs/releasing.md).
 
 [MIT License](LICENSE).
