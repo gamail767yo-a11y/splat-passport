@@ -2,7 +2,7 @@
 
 **Capture one Gaussian splat in Spark and PlayCanvas with the same camera.** This local TypeScript CLI produces side-by-side PNGs and a machine-readable report when a splat looks wrong in one viewer. It never edits, converts or uploads the source file.
 
-[Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
+[**View the demo — no installation**](https://gamail767yo-a11y.github.io/splat-passport/) · [Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
 
 ### See what a single distant splat can do
 
