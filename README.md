@@ -20,6 +20,17 @@ PlayCanvas observed 0 / 30,978 foreground pixels in the same two tests. [Compare
 
 **Scope:** v0.2 reads a static binary little-endian DC-only Gaussian PLY subset, not general PLY or SOG/SPZ/RAD. The CLI requires Node 22+, and capture requires the pinned Chromium. Safari, mobile and physical Mac GPU behavior are not verified.
 
+## Install a locally packed CLI (Node.js 22+)
+
+In the source checkout, run `npm ci`, then `npm pack`. This builds the CLI and writes `splat-passport-0.2.0.tgz`. In a **different npm project**, run:
+
+```sh
+npm install /absolute/path/to/splat-passport-0.2.0.tgz
+npx --no-install splat-passport --version
+```
+
+Try `npx --no-install splat-passport inspect node_modules/splat-passport/examples/orbital-garden.ply`. Inspection needs no browser. For two-renderer capture, follow the browser setup below. These steps do not rely on a public npm release.
+
 ## Try it from source
 
 Use Node.js 22 or later and npm. Use the source checkout below or extract a source archive.
