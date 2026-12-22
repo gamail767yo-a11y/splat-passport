@@ -16,7 +16,8 @@
     "test": "npm run build && node --test dist/tests/*.test.js",
     "test:browser": "node --test dist/tests/*.integration.js",
     "browser:install": "playwright install --only-shell chromium",
-    "demo": "node dist/src/cli.js compare examples/orbital-garden.ply --out splat-passport-demo"
+    "demo": "node dist/src/cli.js compare examples/orbital-garden.ply --out splat-passport-demo",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@sparkjsdev/spark": "2.4.0",
@@ -31,5 +32,23 @@
     "@types/pngjs": "6.0.5",
     "@types/three": "0.180.0",
     "typescript": "5.9.3"
-  }
+  },
+  "files": [
+    "dist/src",
+    "examples/*.ply",
+    "examples/README.md"
+  ],
+  "keywords": [
+    "gaussian-splatting",
+    "webgl",
+    "ply"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamail767yo-a11y/splat-passport.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gamail767yo-a11y/splat-passport/issues"
+  },
+  "homepage": "https://github.com/gamail767yo-a11y/splat-passport#readme"
 }
