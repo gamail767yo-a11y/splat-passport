@@ -1,0 +1,35 @@
+{
+  "name": "splat-passport",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Inspect a local Gaussian splat and compare two browser-engine snapshots.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "splat-passport": "dist/src/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "test:browser": "node --test dist/tests/*.integration.js",
+    "browser:install": "playwright install --only-shell chromium",
+    "demo": "node dist/src/cli.js compare examples/orbital-garden.ply --out splat-passport-demo"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "2.4.0",
+    "esbuild": "0.27.2",
+    "playcanvas": "2.25.0",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "@types/pngjs": "6.0.5",
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3"
+  }
+}

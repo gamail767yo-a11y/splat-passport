@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "status": "captured",
+  "inspection": {
+    "schema_version": 1,
+    "status": "supported",
+    "format": "binary_little_endian",
+    "vertex_count": 262,
+    "properties": [
+      "x",
+      "y",
+      "z",
+      "f_dc_0",
+      "f_dc_1",
+      "f_dc_2",
+      "opacity",
+      "scale_0",
+      "scale_1",
+      "scale_2",
+      "rot_0",
+      "rot_1",
+      "rot_2",
+      "rot_3"
+    ],
+    "bounds": {
+      "min": [
+        -1.67041015625,
+        -1.28076171875,
+        -310000
+      ],
+      "max": [
+        500000,
+        220000,
+        0.3199999928474426
+      ]
+    },
+    "code": null,
+    "message": null
+  },
+  "camera": {
+    "viewport": [
+      720,
+      480
+    ],
+    "position": [
+      0,
+      0,
+      6.514061047964265
+    ],
+    "target": [
+      0,
+      0,
+      0.00146484375
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "vertical_fov_degrees": 42,
+    "near": 3.38765688233174,
+    "far": 19.012353491744367,
+    "background_rgb": [
+      0.054901960784313725,
+      0.0784313725490196,
+      0.13725490196078433
+    ]
+  },
+  "browser_version": "161.0.8219.4",
+  "lanes": [
+    {
+      "engine": "spark",
+      "version": "2.4.0",
+      "status": "captured",
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "image": "spark.png",
+      "non_background_pixels": 34359,
+      "diagnostic": null
+    },
+    {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "status": "captured",
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "image": "playcanvas.png",
+      "non_background_pixels": 30978,
+      "diagnostic": null
+    }
+  ],
+  "notices": [
+    "Both lanes receive the same local PLY bytes, camera parameters and viewport, without file conversion.",
+    "A capture is not a guarantee of equivalent engines. Sorting, cutoffs, color and blending may differ.",
+    "The image-health check counts pixels differing from the top-left pixel; it is not a similarity or correctness score.",
+    "A single view does not test other cameras, devices, browsers, file formats or hardware performance.",
+    "Trimmed camera framing can omit distant geometry from the chosen view; no splats were removed or altered."
+  ],
+  "framing": {
+    "trim_percent_each_tail_per_axis": 1,
+    "trimmed_rank_count_each_tail": 2,
+    "center_count_outside_framing_bounds": 6,
+    "bounds": {
+      "min": [
+        -1.63818359375,
+        -1.251220703125,
+        -0.300048828125
+      ],
+      "max": [
+        1.63818359375,
+        1.251220703125,
+        0.302978515625
+      ]
+    }
+  }
+}

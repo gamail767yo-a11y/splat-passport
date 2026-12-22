@@ -1,0 +1,5 @@
+node_modules/
+dist/
+splat-passport-demo/
+*.log
+.DS_Store

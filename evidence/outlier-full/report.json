@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "status": "inconclusive",
+  "inspection": {
+    "schema_version": 1,
+    "status": "supported",
+    "format": "binary_little_endian",
+    "vertex_count": 262,
+    "properties": [
+      "x",
+      "y",
+      "z",
+      "f_dc_0",
+      "f_dc_1",
+      "f_dc_2",
+      "opacity",
+      "scale_0",
+      "scale_1",
+      "scale_2",
+      "rot_0",
+      "rot_1",
+      "rot_2",
+      "rot_3"
+    ],
+    "bounds": {
+      "min": [
+        -1.67041015625,
+        -1.28076171875,
+        -310000
+      ],
+      "max": [
+        500000,
+        220000,
+        0.3199999928474426
+      ]
+    },
+    "code": null,
+    "message": null
+  },
+  "camera": {
+    "viewport": [
+      720,
+      480
+    ],
+    "position": [
+      249999.16479492188,
+      109999.35961914062,
+      826745.093936747
+    ],
+    "target": [
+      249999.16479492188,
+      109999.35961914062,
+      -154999.84000000358
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "vertical_fov_degrees": 42,
+    "near": 510674.2192910771,
+    "far": 2866027.7925194446,
+    "background_rgb": [
+      0.054901960784313725,
+      0.0784313725490196,
+      0.13725490196078433
+    ]
+  },
+  "browser_version": "161.0.8219.4",
+  "lanes": [
+    {
+      "engine": "spark",
+      "version": "2.4.0",
+      "status": "blank",
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "image": "spark.png",
+      "non_background_pixels": 0,
+      "diagnostic": "Near-uniform image; a visual capture could not be confirmed."
+    },
+    {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "status": "blank",
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "image": "playcanvas.png",
+      "non_background_pixels": 0,
+      "diagnostic": "Near-uniform image; a visual capture could not be confirmed."
+    }
+  ],
+  "notices": [
+    "Both lanes receive the same local PLY bytes, camera parameters and viewport, without file conversion.",
+    "A capture is not a guarantee of equivalent engines. Sorting, cutoffs, color and blending may differ.",
+    "The image-health check counts pixels differing from the top-left pixel; it is not a similarity or correctness score.",
+    "A single view does not test other cameras, devices, browsers, file formats or hardware performance."
+  ]
+}
