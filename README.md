@@ -1,5 +1,7 @@
 # Splat Passport
 
+**[▶ Watch the short video walkthrough (MP4)](https://github.com/gamail767yo-a11y/splat-passport/releases/download/v0.2.0/splat-passport-motion.mp4)**
+
 **Capture one Gaussian splat in Spark and PlayCanvas with the same camera.** This local TypeScript CLI produces side-by-side PNGs and a machine-readable report when a splat looks wrong in one viewer. It never edits, converts or uploads the source file.
 
 [**View the demo — no installation**](https://gamail767yo-a11y.github.io/splat-passport/) · [Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
