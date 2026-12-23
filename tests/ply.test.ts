@@ -272,3 +272,23 @@ test("plain comments can contain multiple spaces and are not exposed in the resu
   assert.ok(!JSON.stringify(r).includes("internal_marker"));
 });
 
+
+test("float32 quaternion magnitudes preserve hypot decisions around both limits", () => {
+  for (const w of [0, 2**-149, 0.999999e-6, 1e-6, 1.000001e-6, 1e-5, 0.25, 315, 317, 999.9999, 1000, 1000.0001, 3.4e38]) {
+    for (const other of [0, 1e-8, -0.3, 500]) {
+      const norm = Math.hypot(Math.fround(w), Math.fround(other));
+      const expected = norm < 1e-6 ? "invalid_rotation" : norm > 1000 ? "preview_range" : null;
+      assert.equal(inspectPly(ply([{rot_0: w, rot_1: other}])).code, expected);
+    }
+  }
+});
+
+test("non-finite values in optional normals take precedence over rotation or range", () => {
+  const fields = [...required, "nx", "ny", "nz"].reverse();
+  for (const name of fields) {
+    for (const invalid of [NaN, Infinity, -Infinity]) {
+      assert.equal(inspectPly(ply([{rot_0: 0, opacity: 50_000, [name]: invalid}], {properties:fields})).code, "non_finite");
+    }
+  }
+  assert.equal(inspectPly(ply([{nx: 3.4e38, ny: 3.4e38, nz: -3.4e38}], {properties:fields})).status, "supported");
+});
