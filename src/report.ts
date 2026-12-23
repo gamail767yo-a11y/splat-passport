@@ -23,6 +23,9 @@ export function comparisonHTML(report: ComparisonReport): string {
     ? '<dl><dt>Viewport</dt><dd>720 × 480</dd><dt>Vertical FOV</dt><dd>' + esc(String(report.camera.vertical_fov_degrees))
       + '°</dd><dt>Camera</dt><dd><code>' + esc(JSON.stringify(report.camera.position)) + '</code></dd><dt>Target</dt><dd><code>'
       + esc(JSON.stringify(report.camera.target)) + '</code></dd></dl>' : '';
+  const provenance = (report.input_sha256 ? '<p>Input SHA-256: <code>' + esc(report.input_sha256) + '</code></p>' : '')
+    + (report.renderer_packages ? '<p>Installed renderer packages: ' + Object.entries(report.renderer_packages)
+      .map(([name, version]) => esc(name) + ' ' + esc(version ?? 'unknown')).join(', ') + '</p>' : '');
   const framing = report.framing
     ? '<p><strong>Trimmed camera framing</strong>: ' + esc(String(report.framing.trim_percent_each_tail_per_axis))
       + '% requested at each tail of each axis; ' + esc(String(report.framing.trimmed_rank_count_each_tail))
@@ -45,6 +48,6 @@ export function comparisonHTML(report: ComparisonReport): string {
   + '<p>' + esc(String(report.inspection.vertex_count ?? 'Unknown')) + ' vertices · '
   + esc(report.inspection.format ?? 'Unknown container') + '</p>'
   + (report.inspection.message ? '<p>' + esc(report.inspection.message) + '</p>' : '')
-  + bounds + framing + camera + '<ul>' + report.notices.map((notice) => '<li>' + esc(notice) + '</li>').join('') + '</ul>'
+  + provenance + bounds + framing + camera + '<ul>' + report.notices.map((notice) => '<li>' + esc(notice) + '</li>').join('') + '</ul>'
   + '</section></main></body></html>\n';
 }

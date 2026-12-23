@@ -45,6 +45,8 @@ export type FrameTrimming = {
 export type ComparisonReport = {
   schema_version: 1;
   status: 'captured' | 'unsupported' | 'invalid' | 'unavailable' | 'inconclusive';
+  input_sha256?: string | null;
+  renderer_packages?: { '@sparkjsdev/spark': string | null; three: string | null; playcanvas: string | null };
   inspection: PlyInspection;
   camera: CameraSpec | null;
   framing?: FrameTrimming;

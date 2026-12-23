@@ -20,6 +20,8 @@ PlayCanvas observed 0 / 30,978 foreground pixels in the same two tests. [Compare
 
 **Without installation:** see the [original full Spark PNG](evidence/outlier-full/spark.png), [trimmed Spark PNG](evidence/outlier-trimmed/spark.png), [full PlayCanvas PNG](evidence/outlier-full/playcanvas.png) and [trimmed PlayCanvas PNG](evidence/outlier-trimmed/playcanvas.png) directly in the repository.
 
+The comparison JSON and HTML include an SHA-256 fingerprint of the input bytes and the installed versions of Spark, Three.js and PlayCanvas. Check those along with the camera, graphics backend and browser version before comparing runs. Matching fields do not guarantee pixel-identical output across machines. A fingerprint can link copies of a private scene; consider that before sharing.
+
 **Scope:** v0.2 reads a static binary little-endian DC-only Gaussian PLY subset, not general PLY or SOG/SPZ/RAD. The CLI requires Node 22+, and capture requires the pinned Chromium. Safari, mobile and physical Mac GPU behavior are not verified.
 
 ## Install a locally packed CLI (Node.js 22+)

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { constants, realpathSync } from 'node:fs';
 import { mkdir, open, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -108,6 +109,7 @@ export async function main(args: string[]): Promise<number> {
 
   const report: ComparisonReport = {
     schema_version: 1, status: inspection.status === 'supported' ? 'unavailable' : inspection.status,
+    input_sha256: loaded === null ? null : createHash('sha256').update(loaded).digest('hex'),
     inspection, camera: null, browser_version: null, lanes: [], notices: [...NOTICES],
   };
   if (inspection.status === 'supported' && inspection.bounds && loaded) {
@@ -119,6 +121,7 @@ export async function main(args: string[]): Promise<number> {
       report.camera = fitCamera(report.framing?.bounds ?? inspection.bounds);
       const { capturePair } = await import('./browser.js');
       const pair = await capturePair(loaded, report.camera, options.out, options.software);
+      report.renderer_packages = pair.renderer_packages;
       report.browser_version = pair.browser_version;
       report.lanes = pair.lanes;
       if (pair.lanes.length === 2 && pair.lanes.every((lane) => lane.status === 'captured')) report.status = 'captured';
