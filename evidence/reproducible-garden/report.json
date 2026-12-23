@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "status": "captured",
+  "input_sha256": "911eb475849289b105094347c95c5ce66573837fa7ea9513b38bfca62ef852ab",
+  "inspection": {
+    "schema_version": 1,
+    "status": "supported",
+    "format": "binary_little_endian",
+    "vertex_count": 261,
+    "properties": [
+      "x",
+      "y",
+      "z",
+      "f_dc_0",
+      "f_dc_1",
+      "f_dc_2",
+      "opacity",
+      "scale_0",
+      "scale_1",
+      "scale_2",
+      "rot_0",
+      "rot_1",
+      "rot_2",
+      "rot_3"
+    ],
+    "bounds": {
+      "min": [
+        -1.67041015625,
+        -1.28076171875,
+        -0.300048828125
+      ],
+      "max": [
+        1.67041015625,
+        1.28076171875,
+        0.3199999928474426
+      ]
+    },
+    "code": null,
+    "message": null
+  },
+  "camera": {
+    "viewport": [
+      720,
+      480
+    ],
+    "position": [
+      0,
+      0,
+      6.661120279865898
+    ],
+    "target": [
+      0,
+      0,
+      0.009975582361221313
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "vertical_fov_degrees": 42,
+    "near": 3.459725646018983,
+    "far": 19.41682090344745,
+    "background_rgb": [
+      0.054901960784313725,
+      0.0784313725490196,
+      0.13725490196078433
+    ]
+  },
+  "browser_version": "143.0.7499.0",
+  "lanes": [
+    {
+      "engine": "spark",
+      "version": "2.4.0",
+      "status": "captured",
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "image": "spark.png",
+      "non_background_pixels": 32837,
+      "diagnostic": null
+    },
+    {
+      "engine": "playcanvas",
+      "version": "2.25.0",
+      "status": "captured",
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "image": "playcanvas.png",
+      "non_background_pixels": 29633,
+      "diagnostic": null
+    }
+  ],
+  "notices": [
+    "Both lanes receive the same local PLY bytes, camera parameters and viewport, without file conversion.",
+    "A capture is not a guarantee of equivalent engines. Sorting, cutoffs, color and blending may differ.",
+    "The image-health check counts pixels differing from the top-left pixel; it is not a similarity or correctness score.",
+    "A single view does not test other cameras, devices, browsers, file formats or hardware performance."
+  ],
+  "renderer_packages": {
+    "@sparkjsdev/spark": "2.4.0",
+    "three": "0.180.0",
+    "playcanvas": "2.25.0"
+  }
+}
