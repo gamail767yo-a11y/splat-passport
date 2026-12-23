@@ -3,12 +3,14 @@ import { join, isAbsolute } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { chromium, type Browser } from 'playwright';
+import { rendererPackages } from './provenance.js';
 import { visiblePixels } from './health.js';
 import type { CameraSpec, Engine, EngineInfo, Lane } from './types.js';
 
 const ORIGIN = 'https://splat-passport.invalid';
 const BROWSER_TIMEOUT_MS = 25_000;
-const VERSIONS: Record<Engine, string> = { spark: '2.4.0', playcanvas: '2.25.0' };
+const installed = rendererPackages();
+const VERSIONS: Record<Engine, string> = { spark: installed['@sparkjsdev/spark'] ?? 'unknown', playcanvas: installed.playcanvas ?? 'unknown' };
 const ENGINES: Engine[] = ['spark', 'playcanvas'];
 
 const HTML = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden}canvas{display:block}</style><canvas></canvas><script defer src="/viewer.js"></script>';
@@ -108,7 +110,7 @@ async function lane(
 
 export async function capturePair(
   bytes: Buffer, camera: CameraSpec, out: string, software = false,
-): Promise<{ browser_version: string | null; lanes: Lane[] }> {
+): Promise<{ browser_version: string | null; renderer_packages: typeof installed; lanes: Lane[] }> {
   let browser: Browser | undefined;
   try {
     const executablePath = process.env.SPLAT_PASSPORT_CHROMIUM;
@@ -118,7 +120,7 @@ export async function capturePair(
       args: software ? ['--use-gl=angle', '--use-angle=swiftshader'] : [],
     });
   } catch {
-    return { browser_version: null, lanes: ENGINES.map((e) => unavailable(e,
+    return { browser_version: null, renderer_packages: installed, lanes: ENGINES.map((e) => unavailable(e,
       'Chromium could not start. Install the pinned browser shell or check the absolute executable override.')) };
   }
   try {
@@ -127,7 +129,7 @@ export async function capturePair(
       lanes.push(await lane(browser, engine, bytes, camera, out)
         .catch(() => unavailable(engine, 'Could not open an isolated browser context.')));
     }
-    return { browser_version: browser.version(), lanes };
+    return { browser_version: browser.version(), renderer_packages: installed, lanes };
   } finally {
     await browser.close().catch(() => {});
   }

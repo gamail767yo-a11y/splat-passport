@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -102,6 +103,14 @@ describe('two-engine capture from the installed CLI', { concurrency: false }, ()
     assert.ok(!result.body.includes(sandbox));
   });
 
+  test('identifies the exact input and installed engines for repeat runs', () => {
+    const hash = createHash('sha256').update(original).digest('hex');
+    assert.equal(result.report.input_sha256, hash);
+    assert.deepEqual(result.report.renderer_packages, {'@sparkjsdev/spark': '2.4.0', three: '0.180.0', playcanvas: '2.25.0'});
+    assert.ok(result.html.includes(hash));
+    assert.ok(result.html.includes('three 0.180.0'));
+  });
+
   test('does not alter the input PLY', () => {
     assert.deepEqual(readFileSync(fixture), original);
   });
@@ -144,6 +153,7 @@ test('unsupported PLY is rejected before attempting to launch Chromium', () => {
   assert.equal(result.report.status, 'unsupported');
   assert.equal(result.report.browser_version, null);
   assert.equal(result.report.camera, null);
+  assert.equal(result.report.renderer_packages, undefined);
   assert.deepEqual(result.report.lanes, []);
   assert.match(result.body, /No browser was started/iu);
   assert.deepEqual(readdirSync(out).sort(), ['index.html', 'report.json']);
@@ -158,6 +168,8 @@ test('opt-in framing recovers two visible views from the same outlier fixture by
   assert.equal(full.run.status, 1, full.body + full.run.stderr);
   assert.equal(trimmed.run.status, 0, trimmed.body + trimmed.run.stderr);
   assert.deepEqual(trimmed.report.inspection, full.report.inspection);
+  assert.equal(trimmed.report.input_sha256, createHash('sha256').update(before).digest('hex'));
+  assert.equal(trimmed.report.input_sha256, full.report.input_sha256);
   assert.equal(trimmed.report.inspection.vertex_count, 262);
   assert.ok(trimmed.report.framing);
   assert.equal(trimmed.report.framing.trimmed_rank_count_each_tail, 2);
