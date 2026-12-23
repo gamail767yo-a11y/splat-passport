@@ -9,7 +9,7 @@ import { fitCamera } from './camera.js';
 import { comparisonHTML, NOTICES } from './report.js';
 import type { ComparisonReport, PlyInspection } from './types.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const HELP = [
   'Splat Passport ' + VERSION,
   'Usage: splat-passport inspect <local.ply>',
