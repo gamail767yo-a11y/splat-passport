@@ -26,10 +26,10 @@ The comparison JSON and HTML include an SHA-256 fingerprint of the input bytes a
 
 ## Install a locally packed CLI (Node.js 22+)
 
-In the source checkout, run `npm ci`, then `npm pack`. This builds the CLI and writes `splat-passport-0.2.0.tgz`. In a **different npm project**, run:
+In the source checkout, run `npm ci`, then `npm pack`. This builds the CLI and writes `splat-passport-0.3.0.tgz`. In a **different npm project**, run:
 
 ```sh
-npm install /absolute/path/to/splat-passport-0.2.0.tgz
+npm install /absolute/path/to/splat-passport-0.3.0.tgz
 npx --no-install splat-passport --version
 ```
 
