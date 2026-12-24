@@ -181,11 +181,11 @@ test('bounded file reading preserves selected local byte sequence', async()=>wit
 test('bounded file reading rejects a directory', async()=>withTemp(async(dir)=>{
   assert.equal(await readBounded(dir),null);
 }));
-test('bounded file reading refuses a symlink instead of traversing it', {skip:process.platform==='win32'},async()=>withTemp(async(dir)=>{
+test('bounded file reading refuses a symlink instead of traversing it', async()=>withTemp(async(dir)=>{
   const p=join(dir,'target.ply');
   await writeFile(p,'test');
   const link=join(dir,'link.ply');
-  await symlink(p,link);
+  await symlink(p,link,'file');
   await assert.rejects(readBounded(link));
 }));
 test('oversized local asset is rejected from metadata without allocating it', async()=>withTemp(async(dir)=>{
