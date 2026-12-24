@@ -25,3 +25,59 @@ jobs:
       - name: Verify the public synthetic fixture
         run: npm run demo -- --software
       - run: node dist/src/cli.js --version
+      - name: Verify a newly packed CLI in a separate Windows consumer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sourceVersion = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          $work = Join-Path $env:RUNNER_TEMP ("splat package smoke " + [Guid]::NewGuid().ToString("N"))
+          $archiveDir = Join-Path $work 'package archive'
+          $consumer = Join-Path $work 'clean consumer'
+          New-Item -ItemType Directory -Path $work | Out-Null
+          New-Item -ItemType Directory -Path $archiveDir, $consumer | Out-Null
+          & npm.cmd pack --pack-destination $archiveDir
+          if ($LASTEXITCODE -ne 0) { throw 'npm pack failed' }
+          $archives = @(Get-ChildItem -LiteralPath $archiveDir -Filter '*.tgz' -File)
+          if ($archives.Count -ne 1) { throw 'expected exactly one package archive' }
+          $archive = $archives[0].FullName
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          Push-Location -LiteralPath $consumer
+          try {
+            Set-Content -LiteralPath 'package.json' -Encoding utf8NoBOM -Value '{"name":"windows-consumer","version":"0.0.0","private":true}'
+            & npm.cmd install --no-fund --no-audit --save-exact $archive
+            if ($LASTEXITCODE -ne 0) { throw 'clean consumer install failed' }
+            $package = Join-Path $consumer 'node_modules/splat-passport'
+            $shim = Join-Path $consumer 'node_modules/.bin/splat-passport.cmd'
+            $meta = Get-Content -LiteralPath (Join-Path $package 'package.json') -Raw | ConvertFrom-Json
+            if ($meta.name -ne 'splat-passport' -or $meta.version -ne $sourceVersion) { throw 'wrong installed package' }
+            if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw 'npm did not generate the native .cmd shim' }
+            $version = & $shim --version
+            if ($LASTEXITCODE -ne 0 -or ($version -join "`n").Trim() -ne $sourceVersion) { throw 'installed shim version mismatch' }
+            $fixture = Join-Path $package 'examples/orbital-garden.ply'
+            $fixtureHash = (Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant()
+            $output = Join-Path $consumer 'comparison with spaces'
+            $direct = & $shim inspect $fixture
+            if ($LASTEXITCODE -ne 0) { throw 'installed shim inspection failed' }
+            $viaNpx = & npx.cmd --no-install splat-passport inspect $fixture
+            if ($LASTEXITCODE -ne 0 -or ($direct -join "`n") -cne ($viaNpx -join "`n")) { throw 'local npx inspection mismatch' }
+            $inspection = ($direct -join "`n") | ConvertFrom-Json
+            if ($inspection.status -ne 'supported' -or $inspection.schema_version -ne 1 -or $inspection.vertex_count -ne 261) { throw 'fixture inspection evidence mismatch' }
+            # The same pinned Playwright browser was installed by this job above.
+            # Check that the separately installed package can actually use it.
+            & $shim compare $fixture --software --out $output
+            if ($LASTEXITCODE -ne 0) { throw 'installed two-renderer comparison failed' }
+            $report = Get-Content -LiteralPath (Join-Path $output 'report.json') -Raw | ConvertFrom-Json
+            if ($report.status -ne 'captured' -or $report.schema_version -ne 1 -or $report.inspection.vertex_count -ne 261 -or $report.lanes.Count -ne 2 -or $report.input_sha256 -ne $fixtureHash) { throw 'comparison receipt mismatch' }
+            if (($report.lanes.engine -join ',') -ne 'spark,playcanvas') { throw 'missing or wrong renderer lanes' }
+            foreach ($lane in $report.lanes) {
+              if ($lane.status -ne 'captured' -or $lane.backend -notmatch 'swiftshader' -or $lane.image -ne ($lane.engine + '.png') -or $lane.non_background_pixels -le 0) { throw 'renderer capture is incomplete' }
+              if (-not (Test-Path -LiteralPath (Join-Path $output $lane.image) -PathType Leaf)) { throw 'capture artifact missing' }
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $output 'index.html') -PathType Leaf)) { throw 'comparison HTML missing' }
+            if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'fixture changed' }
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $hash) { throw 'candidate archive changed' }
+            Write-Host "Verified freshly packed candidate $sourceVersion, SHA256 $hash"
+          } finally {
+            Pop-Location
+          }
