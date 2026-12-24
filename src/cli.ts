@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { constants, realpathSync } from 'node:fs';
-import { mkdir, open, writeFile } from 'node:fs/promises';
+import { constants, realpathSync, type BigIntStats } from 'node:fs';
+import { lstat, mkdir, open, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectPly, MAX_PLY_BYTES, trimmedFrameBounds } from './ply.js';
@@ -44,20 +44,31 @@ export function parseArgs(args: string[]): Options | null {
 }
 
 export async function readBounded(path: string): Promise<Buffer | null> {
-  const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0));
+  // Windows may not expose O_NOFOLLOW. Inspect the named final component
+  // explicitly, then compare file identity before reading and before returning.
+  // On platforms with O_NOFOLLOW, keep the kernel's additional protection.
+  const initial = await lstat(path, { bigint: true });
+  if (initial.isSymbolicLink()) throw new Error('Expected a regular local file.');
+  if (!initial.isFile()) return null;
+  const same = (left: BigIntStats, right: BigIntStats) =>
+    left.dev === right.dev && left.ino === right.ino && left.size === right.size &&
+    left.mtimeNs === right.mtimeNs && left.ctimeNs === right.ctimeNs;
+  const file = await open(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0));
   try {
-    const type = await file.stat();
-    if (!type.isFile()) return null;
-    if (type.size > MAX_PLY_BYTES) throw new RangeError();
-    const buffer = Buffer.allocUnsafe(type.size + 1);
+    const type = await file.stat({ bigint: true });
+    if (!type.isFile() || !same(initial, type)) return null;
+    if (type.size > BigInt(MAX_PLY_BYTES)) throw new RangeError();
+    const size = Number(type.size);
+    const buffer = Buffer.allocUnsafe(size + 1);
     let offset = 0;
     while (offset < buffer.length) {
       const { bytesRead } = await file.read(buffer, offset, buffer.length - offset, offset);
       if (!bytesRead) break;
       offset += bytesRead;
     }
-    const final = await file.stat();
-    return offset === type.size && final.size === type.size && final.mtimeMs === type.mtimeMs
+    const final = await file.stat({ bigint: true });
+    const named = await lstat(path, { bigint: true });
+    return offset === size && named.isFile() && same(type, final) && same(type, named)
       ? buffer.subarray(0, offset) : null;
   } finally {
     await file.close();
