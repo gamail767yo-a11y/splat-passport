@@ -6,6 +6,8 @@
 
 [**View the demo — no installation**](https://gamail767yo-a11y.github.io/splat-passport/) · [Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
 
+**[Download v0.3.0 (Node.js 22+)](https://github.com/gamail767yo-a11y/splat-passport/releases/tag/v0.3.0)** · Prepacked CLI and source ZIP with SHA-256 checksums. Download the CLI archive and verify it against `SHA256SUMS` (which also lists the source ZIP). In an existing disposable npm project, run `npm install /path/to/splat-passport-0.3.0.tgz`, then `npx --no-install splat-passport --version`. This installs the published GitHub archive, not an npm registry release; npm may fetch dependencies.
+
 [Worked example: A distant point made the whole scene look empty](docs/field-note.md)
 
 ### See what a single distant splat can do
