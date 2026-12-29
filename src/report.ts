@@ -15,8 +15,11 @@ export function comparisonHTML(report: ComparisonReport): string {
     const label = lane.engine === 'spark' ? 'Spark' : 'PlayCanvas';
     const image = lane.image === 'spark.png' || lane.image === 'playcanvas.png'
       ? '<img src="' + lane.image + '" alt="' + label + ' snapshot" width="720" height="480">' : '';
+    const count = lane.status !== 'unavailable' && typeof lane.non_background_pixels === 'number'
+      && Number.isFinite(lane.non_background_pixels) ? String(lane.non_background_pixels) : 'not measured';
     return '<section class="lane"><h2>' + label + ' <small>' + esc(lane.version) + '</small></h2><p class="flag">'
       + esc(lane.status) + '</p>' + image + (lane.backend ? '<p>Renderer: ' + esc(lane.backend) + '</p>' : '')
+      + '<p>Non-background pixels: <strong>' + esc(count) + '</strong> (image-health count, not a similarity or quality score)</p>'
       + (lane.diagnostic ? '<p>' + esc(lane.diagnostic) + '</p>' : '') + '</section>';
   }).join('\n');
   const camera = report.camera 
