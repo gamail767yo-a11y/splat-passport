@@ -13,6 +13,7 @@ export type PlyInspection = {
 };
 
 export type Engine = 'spark' | 'playcanvas';
+export type CameraView = 'front' | 'side' | 'top';
 export type CameraSpec = {
   viewport: [number, number];
   position: Vec3;
@@ -49,6 +50,8 @@ export type ComparisonReport = {
   renderer_packages?: { '@sparkjsdev/spark': string | null; three: string | null; playcanvas: string | null };
   inspection: PlyInspection;
   camera: CameraSpec | null;
+  /** Explicit compare-only preset. Omission retains the legacy front view. */
+  camera_view?: CameraView;
   framing?: FrameTrimming;
   browser_version: string | null;
   lanes: Lane[];

@@ -111,6 +111,47 @@ describe('two-engine capture from the installed CLI', { concurrency: false }, ()
     assert.ok(result.html.includes('three 0.180.0'));
   });
 
+  test('explicit front is camera-identical; side and top capture real distinct views', () => {
+    const implicit = result.report;
+    assert.equal(implicit.camera_view, undefined);
+    const front = compare(fixture, join(sandbox, 'explicit-front'), process.env, '--view', 'front');
+    assert.equal(front.run.status, 0, front.body + front.run.stderr);
+    assert.deepEqual(front.report.camera, implicit.camera);
+    assert.equal(front.report.camera_view, 'front');
+    assert.deepEqual(front.report.inspection, implicit.inspection);
+    assert.equal(front.report.input_sha256, implicit.input_sha256);
+    for (const [view, axis, up] of [
+      ['side', 0, [0, 1, 0]], ['top', 1, [0, 0, -1]],
+    ] as const) {
+      const folder=join(sandbox, view);
+      const compared=compare(fixture, folder, process.env, '--view', view);
+      assert.equal(compared.run.status, 0, compared.body + compared.run.stderr);
+      assert.equal(compared.report.schema_version, 1);
+      assert.equal(compared.report.camera_view, view);
+      assert.deepEqual(compared.report.inspection, implicit.inspection);
+      assert.equal(compared.report.input_sha256, implicit.input_sha256);
+      assert.ok(compared.report.camera && implicit.camera);
+      const spec=compared.report.camera;
+      assert.deepEqual(spec.target, implicit.camera.target);
+      assert.deepEqual(spec.up, [...up]);
+      assert.equal(spec.near, implicit.camera.near);
+      assert.equal(spec.far, implicit.camera.far);
+      const delta=spec.position.map((n,i)=>n-spec.target[i]!);
+      assert.ok(delta[axis]>0 && delta.every((n,i)=>i===axis || n===0));
+      assert.match(compared.html, new RegExp('Requested camera preset: <strong>'+view+'</strong>'));
+      for (const lane of compared.report.lanes) {
+        assert.equal(lane.status,'captured');
+        assert.ok((lane.non_background_pixels ?? 0) > 16);
+        assert.equal(lane.image, lane.engine+'.png');
+        const current=PNG.sync.read(readFileSync(join(folder,lane.image!)));
+        const initial=PNG.sync.read(readFileSync(join(out,lane.image!)));
+        assert.deepEqual([current.width,current.height],spec.viewport);
+        assert.notDeepEqual(current.data,initial.data);
+      }
+    }
+    assert.deepEqual(readFileSync(fixture),original);
+  });
+
   test('does not alter the input PLY', () => {
     assert.deepEqual(readFileSync(fixture), original);
   });

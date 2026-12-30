@@ -7,13 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { inspectPly, MAX_PLY_BYTES, trimmedFrameBounds } from './ply.js';
 import { fitCamera } from './camera.js';
 import { comparisonHTML, NOTICES } from './report.js';
-import type { ComparisonReport, PlyInspection } from './types.js';
+import type { CameraView, ComparisonReport, PlyInspection } from './types.js';
 
 const VERSION = '0.3.0';
 const HELP = [
   'Splat Passport ' + VERSION,
   'Usage: splat-passport inspect <local.ply>',
-  '       splat-passport compare <local.ply> --out <new-directory> [--software] [--trim-frame-percent 1..10]',
+  '       splat-passport compare <local.ply> --out <new-directory> [--software] [--trim-frame-percent 1..10] [--view front|side|top]',
   'Comparison: 0 = two visible snapshots, 1 = near-uniform output,',
   '            2 = unsupported input or unavailable comparison.',
   'Reports describe this one camera and do not certify equivalent rendering.',
@@ -22,7 +22,11 @@ const HELP = [
 type Options =
   | { kind: 'help' | 'version' }
   | { kind: 'inspect'; path: string }
-  | { kind: 'compare'; path: string; out: string; software: boolean; trimFramePercent?: number };
+  | { kind: 'compare'; path: string; out: string; software: boolean; trimFramePercent?: number; view?: CameraView };
+
+function isView(value: unknown): value is CameraView {
+  return value === 'front' || value === 'side' || value === 'top';
+}
 
 export function parseArgs(args: string[]): Options | null {
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) return { kind: 'help' };
@@ -33,14 +37,21 @@ export function parseArgs(args: string[]): Options | null {
   let out: string | undefined;
   let software = false;
   let trimFramePercent: number | undefined;
+  let view: CameraView | undefined;
   for (let i = 2; i < args.length; i++) {
     if (args[i] === '--out' && out === undefined && args[i + 1] && !args[i + 1].startsWith('-')) out = args[++i];
     else if (args[i] === '--software' && !software) software = true;
     else if (args[i] === '--trim-frame-percent' && trimFramePercent === undefined && /^(?:[1-9]|10)$/u.test(args[i + 1] ?? '')) {
       trimFramePercent = Number(args[++i]);
+    } else if (args[i] === '--view' && view === undefined) {
+      const value = args[++i];
+      if (!isView(value)) return null;
+      view = value;
     } else return null;
   }
-  return out ? { kind: 'compare', path: args[1], out, software, ...(trimFramePercent === undefined ? {} : { trimFramePercent }) } : null;
+  return out ? { kind: 'compare', path: args[1], out, software,
+    ...(trimFramePercent === undefined ? {} : { trimFramePercent }),
+    ...(view === undefined ? {} : { view }) } : null;
 }
 
 export async function readBounded(path: string): Promise<Buffer | null> {
@@ -121,7 +132,8 @@ export async function main(args: string[]): Promise<number> {
   const report: ComparisonReport = {
     schema_version: 1, status: inspection.status === 'supported' ? 'unavailable' : inspection.status,
     input_sha256: loaded === null ? null : createHash('sha256').update(loaded).digest('hex'),
-    inspection, camera: null, browser_version: null, lanes: [], notices: [...NOTICES],
+    inspection, camera: null, ...(options.view === undefined ? {} : { camera_view: options.view }),
+    browser_version: null, lanes: [], notices: [...NOTICES],
   };
   if (inspection.status === 'supported' && inspection.bounds && loaded) {
     try {
@@ -129,7 +141,7 @@ export async function main(args: string[]): Promise<number> {
         report.framing = trimmedFrameBounds(loaded, inspection, options.trimFramePercent);
         report.notices.push('Trimmed camera framing can omit distant geometry from the chosen view; no splats were removed or altered.');
       }
-      report.camera = fitCamera(report.framing?.bounds ?? inspection.bounds);
+      report.camera = fitCamera(report.framing?.bounds ?? inspection.bounds, options.view);
       const { capturePair } = await import('./browser.js');
       const pair = await capturePair(loaded, report.camera, options.out, options.software);
       report.renderer_packages = pair.renderer_packages;
