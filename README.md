@@ -135,6 +135,29 @@ npm run test:browser      # requires the browser installed above
 Use a small synthetic or appropriately licensed fixture when reporting a problem. Include both engine/browser versions and note hardware versus software WebGL. Do not include unpublished client or personal captures unless you have permission.
 
 
+### Inspect a second reproducible camera direction
+
+The development checkout supports `--view front|side|top` for `compare` only.
+The default is unchanged: **front** looks toward the center from +Z with +Y up.
+**Side** looks from +X with +Y up; **top** looks from +Y with -Z up. All three
+use the same bounds-based distance, clip planes, vertical field of view and
+viewport. These are world-axis presets, not automatic model orientation.
+
+```sh
+node dist/src/cli.js compare examples/orbital-garden.ply --out garden-side --view side
+node dist/src/cli.js compare examples/orbital-garden.ply --out garden-top --view top
+```
+
+Use a fresh output directory for each view; add `--software` deliberately when
+hardware WebGL2 is unavailable. An explicit preset adds optional
+`camera_view` metadata in report schema v1 and a corresponding label in HTML;
+when it is absent, the legacy/default view is front. Both lanes use the same
+selected camera; the input bytes, original bounds and vertex inventory are
+unchanged. The option also combines with the optional framing trim below.
+A second view is additional evidence that can expose different visible
+features, not a guarantee of correctness, renderer equivalence or performance.
+The published v0.3.0 archive predates this option.
+
 ### Recover a useful camera view when a few centers are very far away
 
 The default camera still frames the full center bounds. `--trim-frame-percent N`

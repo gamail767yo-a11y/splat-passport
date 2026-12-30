@@ -10,7 +10,7 @@ import { safeRenderer } from '../src/browser.js';
 import { readBounded, parseArgs, outcome } from '../src/cli.js';
 import { visiblePixels } from '../src/health.js';
 import { comparisonHTML, NOTICES } from '../src/report.js';
-import type { Bounds, ComparisonReport, Lane } from '../src/types.js';
+import type { Bounds, CameraView, ComparisonReport, Lane } from '../src/types.js';
 
 const base: Bounds = { min: [-2,-1,-0.5], max: [2,1,0.5] };
 const camera = fitCamera(base);
@@ -76,6 +76,48 @@ test('camera distance scales with original model size', () => {
   const larger = fitCamera({min:[-20,-10,-5],max:[20,10,5]});
   assert.ok(Math.abs(larger.position[2]/camera.position[2]-10)<1e-12);
 });
+test('explicit front retains the legacy shape and numbers on asymmetric negative bounds', () => {
+  const bounds: Bounds = { min: [-7, -8, -12], max: [-1, -2, -4] };
+  const target = [-4, -5, -8];
+  const radius = Math.hypot(3, 3, 4);
+  const distance = 1.2 * radius / Math.tan(42 * Math.PI / 360);
+  assert.deepEqual(fitCamera(bounds, 'front'), fitCamera(bounds));
+  assert.deepEqual(fitCamera(bounds), {
+    viewport: [720, 480], position: [target[0], target[1], target[2] + distance],
+    target, up: [0, 1, 0], vertical_fov_degrees: 42,
+    near: Math.max(0.00001, distance - radius * 1.5), far: distance + radius * 6,
+    background_rgb: [14 / 255, 20 / 255, 35 / 255],
+  });
+});
+test('side and top fit every bounds corner with finite orthogonal forward/up axes', () => {
+  for (const bounds of [
+    { min: [-7, -8, -12], max: [-1, -2, -4] },
+    { min: [2, -6, 3], max: [6, -2, 7] },
+    { min: [-3, 4, 2], max: [-3, 4, 2] },
+  ] satisfies Bounds[]) {
+    const front = fitCamera(bounds);
+    const saved = JSON.stringify(bounds);
+    for (const [view, axis, up] of [
+      ['side', 0, [0, 1, 0]], ['top', 1, [0, 0, -1]],
+    ] as const) {
+      const spec = fitCamera(bounds, view);
+      assert.deepEqual(spec.target, front.target);
+      assert.deepEqual(spec.up, [...up]);
+      assert.deepEqual(spec.viewport, front.viewport);
+      assert.equal(spec.near, front.near);
+      assert.equal(spec.far, front.far);
+      assert.equal(spec.vertical_fov_degrees, front.vertical_fov_degrees);
+      const delta = spec.position.map((n, i) => n - spec.target[i]!);
+      assert.ok(delta.every(Number.isFinite));
+      assert.ok(delta[axis] > 0);
+      assert.ok(delta.every((n, i) => i === axis || n === 0));
+      assert.equal(delta.reduce((sum, n, i) => sum + n * spec.up[i]!, 0), 0);
+      assert.ok(spec.position[axis] - bounds.max[axis] > spec.near);
+      assert.ok(spec.position[axis] - bounds.min[axis] < spec.far);
+    }
+    assert.equal(JSON.stringify(bounds), saved);
+  }
+});
 test('clear color corresponds to same documented sRGB background', () => {
   assert.deepEqual(camera.background_rgb.map((n)=>Math.round(n*255)),[14,20,35]);
 });
@@ -125,6 +167,39 @@ test('graphics mode is explicit and no extra shell text is interpreted', () => {
     kind:'compare',path:'x.ply',out:'path;name',software:true,
   });
   assert.equal(parseArgs(['compare','x.ply','--out','dest','--eval','x']),null);
+});
+test('camera view flag is bounded, compare-only, and composes with framing', () => {
+  for (const view of ['front', 'side', 'top'] satisfies CameraView[]) {
+    assert.deepEqual(parseArgs(['compare','x.ply','--view',view,'--trim-frame-percent','1','--out','dest']), {
+      kind:'compare', path:'x.ply', out:'dest', software:false, trimFramePercent:1, view,
+    });
+  }
+  for (const bad of ['','FRONT','back','0','./side','--software']) {
+    assert.equal(parseArgs(['compare','x.ply','--out','dest','--view',bad]),null);
+  }
+  assert.equal(parseArgs(['compare','x.ply','--out','dest','--view']),null);
+  assert.equal(parseArgs(['compare','x.ply','--out','dest','--view','top','--view','top']),null);
+  assert.equal(parseArgs(['inspect','x.ply','--view','side']),null);
+});
+test('invalid view is rejected before creating reports and does not echo arbitrary values', async()=>withTemp(async(dir)=>{
+  const dest=join(dir,'report');
+  const run=spawnSync(process.execPath,[CLI,'compare','x.ply','--out',dest,'--view','private-canary-view'],{encoding:'utf8'});
+  assert.equal(run.status,2);
+  assert.doesNotMatch(run.stdout+run.stderr,/private-canary-view/);
+  await assert.rejects(readFile(join(dest,'report.json')));
+}));
+test('HTML names explicit preset and up vector without inventing a camera on failure', () => {
+  const explicit=report();
+  explicit.camera_view='top';
+  explicit.camera=fitCamera(base,'top');
+  const shown=comparisonHTML(explicit);
+  assert.match(shown,/Requested camera preset: <strong>top<\/strong>/);
+  assert.match(shown,/<dt>Up vector<\/dt><dd><code>\[0,0,-1\]/);
+  const rejected={...explicit,camera:null,status:'unsupported'} satisfies ComparisonReport;
+  const missing=comparisonHTML(rejected);
+  assert.match(missing,/Requested camera preset: <strong>top<\/strong>/);
+  assert.doesNotMatch(missing,/<dt>Up vector|Vertical FOV/);
+  assert.doesNotMatch(comparisonHTML(report()),/Requested camera preset|Up vector/);
 });
 test('both snapshots and near-uniform output have distinct exit statuses', () => {
   assert.equal(outcome(report('captured')),0);
