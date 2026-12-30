@@ -97,7 +97,18 @@ comparing runs.
 | 2 | Invalid or unsupported input. | Invalid or unsupported input, unavailable renderer, or setup/output error. |
 
 The inspector's JSON also records the format, count, properties and bounds
-when known. Those are structural checks, not proof that the asset is visually
+when known. The JSON `message` distinguishes common unsupported inputs:
+ASCII encoding (use binary little-endian PLY 1.0), missing DC color
+(`f_dc_0`, `f_dc_1`, `f_dc_2`), and higher-order SH (`f_rest_*`).
+The existing `code` and exit 2 stay stable; these messages do not mean an
+unsupported payload has been validated. The supported static profile also
+requires float32 position, opacity, scale and rotation fields, with all or no
+normals. A PLY may be a valid asset for other viewers even if unsupported here;
+Splat Passport will not convert it or generate substitute captures. See the
+[PlayCanvas PLY format guide](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/ply/)
+for wider Gaussian PLY context.
+
+Those are structural checks, not proof that the asset is visually
 correct. A comparison can still write an explanatory report without PNGs
 when it rejects an input or cannot initialize the browser.
 

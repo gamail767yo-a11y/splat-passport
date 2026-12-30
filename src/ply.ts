@@ -138,7 +138,9 @@ export function inspectPly(bytes: Uint8Array): PlyInspection {
   if (vertex) properties = vertex.fields.filter(p => KNOWN.has(p.name)).map(p => p.name);
 
   if (format !== "binary_little_endian") {
-    return finish("unsupported", "unsupported_format", "Only binary little-endian PLY can be previewed.");
+    return finish("unsupported", "unsupported_format", format === "ascii"
+      ? "ASCII PLY is outside the preview subset. Use binary little-endian PLY 1.0 with float32 Gaussian vertex properties (DC-only)."
+      : "Big-endian PLY is outside the preview subset. Use binary little-endian PLY 1.0.");
   }
   if (!headerStyle || extraMetadata) {
     return finish("unsupported", "unsupported_header_style",
@@ -156,16 +158,23 @@ export function inspectPly(bytes: Uint8Array): PlyInspection {
   if (vertex.fields.some(p => p.isList || p.type !== "float")) {
     return finish("unsupported", "unsupported_property", "Preview requires float32 scalar vertex properties.");
   }
-  if (vertex.fields.some(p => !KNOWN.has(p.name))) {
-    return finish("unsupported", "unsupported_property",
-      "Vertex properties outside the DC-only Gaussian profile cannot be previewed.");
-  }
-
+  // Keep stable v1 failure codes and existing validation order. More specific
+  // explanations use fixed field names, never arbitrary header labels.
   const indices = new Map<string, number>(vertex.fields.map((p, index) => [p.name, index]));
+  const missingDC = ["f_dc_0", "f_dc_1", "f_dc_2"].some(name => !indices.has(name));
+  if (vertex.fields.some(p => !KNOWN.has(p.name))) {
+    const message = vertex.fields.some(p => /^f_rest_[0-9]+$/u.test(p.name))
+      ? "Higher-order spherical harmonic (f_rest_*) properties cannot be previewed. The supported profile has only f_dc_0, f_dc_1 and f_dc_2 for base color."
+      : missingDC
+        ? "The vertex layout lacks required DC color properties f_dc_0, f_dc_1 or f_dc_2 and contains unsupported fields. A generic point cloud is not a supported Gaussian PLY."
+        : "Vertex properties outside the DC-only Gaussian profile cannot be previewed.";
+    return finish("unsupported", "unsupported_property", message);
+  }
   const normalCount = NORMALS.filter(name => indices.has(name)).length;
   if (REQUIRED.some(name => !indices.has(name)) || (normalCount !== 0 && normalCount !== 3)) {
-    return finish("unsupported", "unsupported_profile",
-      "Preview requires the DC-only Gaussian properties and either all or no normal components.");
+    return finish("unsupported", "unsupported_profile", missingDC
+      ? "Missing required DC color properties: f_dc_0, f_dc_1 or f_dc_2. A generic point cloud is not a supported Gaussian PLY."
+      : "Preview requires the DC-only Gaussian properties and either all or no normal components.");
   }
 
   const stride = vertex.fields.length * 4;
