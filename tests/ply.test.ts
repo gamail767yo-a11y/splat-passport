@@ -96,12 +96,17 @@ test("higher-order spherical harmonics are not misrepresented as DC-only", () =>
   assert.equal(r.status, "unsupported");
   assert.equal(r.code, "unsupported_property");
   assert.deepEqual(r.properties, required);
+  assert.match(r.message ?? "", /Higher-order spherical harmonic/);
+  assert.match(r.message ?? "", /f_rest_\*/);
+  assert.equal(r.bounds, null);
 });
 
 test("recognized ASCII is explicitly unsupported rather than sent to little-endian decode", () => {
   const r = inspectPly(ply([{}], { format: "ascii" }));
   assert.equal(r.format, "ascii");
   assert.equal(r.status, "unsupported");
+  assert.equal(r.code, "unsupported_format");
+  assert.match(r.message ?? "", /ASCII PLY.*binary little-endian/);
   assert.equal(r.bounds, null);
 });
 
@@ -109,6 +114,7 @@ test("recognized binary big-endian is reported as unsupported", () => {
   const r = inspectPly(ply([{}], { format: "binary_big_endian" }));
   assert.equal(r.format, "binary_big_endian");
   assert.equal(r.code, "unsupported_format");
+  assert.match(r.message ?? "", /Big-endian PLY/);
 });
 
 test("new version is not assumed to use the original grammar", () => {
@@ -160,6 +166,18 @@ test("a generic point cloud without all Gaussian shape fields cannot be previewe
   const r = inspectPly(ply([{}], { properties: ["x", "y", "z"] }));
   assert.equal(r.status, "unsupported");
   assert.equal(r.code, "unsupported_profile");
+  assert.match(r.message ?? "", /Missing required DC color properties/);
+});
+
+test("missing DC and unrelated property diagnostics retain failure codes and hide arbitrary labels", () => {
+  const missing = inspectPly(ply([{}], { properties: required.filter(name => name !== "f_dc_1") }));
+  assert.equal(missing.code, "unsupported_profile");
+  assert.match(missing.message ?? "", /f_dc_0, f_dc_1 or f_dc_2/);
+  const withUnknown = inspectPly(ply([{}], { properties: ["x", "y", "z", "synthetic_private_label"] }));
+  assert.equal(withUnknown.code, "unsupported_property");
+  assert.match(withUnknown.message ?? "", /lacks required DC color properties/);
+  assert.ok(!JSON.stringify(withUnknown).includes("synthetic_private_label"));
+  assert.equal(withUnknown.bounds, null);
 });
 
 test("zero vertices cannot produce a plausible-looking zero bounding box", () => {
