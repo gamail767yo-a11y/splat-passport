@@ -75,6 +75,20 @@ jobs:
               if (-not (Test-Path -LiteralPath (Join-Path $output $lane.image) -PathType Leaf)) { throw 'capture artifact missing' }
             }
             if (-not (Test-Path -LiteralPath (Join-Path $output 'index.html') -PathType Leaf)) { throw 'comparison HTML missing' }
+            # Verify that the newly packed command, not only source tests, exposes
+            # the new deterministic view flag on native Windows.
+            $sideOutput = Join-Path $consumer 'side comparison with spaces'
+            & $shim compare $fixture --software --view side --out $sideOutput
+            if ($LASTEXITCODE -ne 0) { throw 'installed side-view comparison failed' }
+            $side = Get-Content -LiteralPath (Join-Path $sideOutput 'report.json') -Raw | ConvertFrom-Json
+            if ($side.status -ne 'captured' -or $side.camera_view -ne 'side' -or $side.input_sha256 -ne $fixtureHash -or $side.lanes.Count -ne 2) { throw 'side comparison receipt mismatch' }
+            if (($side.lanes.engine -join ',') -ne 'spark,playcanvas' -or ($side.camera.up -join ',') -ne '0,1,0') { throw 'side camera or renderers mismatch' }
+            if ($side.camera.position[0] -le $side.camera.target[0] -or $side.camera.position[1] -ne $side.camera.target[1] -or $side.camera.position[2] -ne $side.camera.target[2]) { throw 'side camera direction mismatch' }
+            foreach ($lane in $side.lanes) {
+              if ($lane.status -ne 'captured' -or $lane.backend -notmatch 'swiftshader' -or $lane.image -ne ($lane.engine + '.png') -or $lane.non_background_pixels -le 0) { throw 'side renderer capture is incomplete' }
+              if (-not (Test-Path -LiteralPath (Join-Path $sideOutput $lane.image) -PathType Leaf)) { throw 'side capture artifact missing' }
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $sideOutput 'index.html') -PathType Leaf)) { throw 'side comparison HTML missing' }
             if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'fixture changed' }
             if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $hash) { throw 'candidate archive changed' }
             Write-Host "Verified freshly packed candidate $sourceVersion, SHA256 $hash"

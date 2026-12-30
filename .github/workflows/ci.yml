@@ -26,3 +26,57 @@ jobs:
       - run: npm run test:browser
       - name: Verify the public demo on the synthetic fixture
         run: npm run demo -- --software
+
+      - name: Verify a newly packed CLI in a separate Linux consumer
+        shell: bash
+        run: |
+          set -eu
+          source_version=$(node -p "require('./package.json').version")
+          work=$(mktemp -d)
+          mkdir -p "$work/archive" "$work/consumer"
+          npm pack --pack-destination "$work/archive"
+          archive="$work/archive/splat-passport-$source_version.tgz"
+          test -f "$archive"
+          archive_hash=$(sha256sum "$archive" | cut -d ' ' -f 1)
+          printf 'Candidate SHA-256: %s\n' "$archive_hash"
+          cd "$work/consumer"
+          printf '%s\n' '{"name":"linux-consumer","version":"0.0.0","private":true}' > package.json
+          npm install --no-fund --no-audit --save-exact "$archive"
+          shim=./node_modules/.bin/splat-passport
+          fixture=node_modules/splat-passport/examples/orbital-garden.ply
+          test "$( "$shim" --version )" = "$source_version"
+          test "$(node -p "require('./node_modules/splat-passport/package.json').version")" = "$source_version"
+          "$shim" inspect "$fixture" > inspect.json
+          npx --no-install splat-passport inspect "$fixture" > inspect-npx.json
+          cmp inspect.json inspect-npx.json
+          hash=$(sha256sum "$fixture" | cut -d ' ' -f 1)
+          "$shim" compare "$fixture" --software --view top --out "top comparison"
+          node - "$hash" <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const inspection = JSON.parse(fs.readFileSync('inspect.json', 'utf8'));
+          assert.equal(inspection.status, 'supported');
+          assert.equal(inspection.schema_version, 1);
+          assert.equal(inspection.vertex_count, 261);
+          const report = JSON.parse(fs.readFileSync('top comparison/report.json', 'utf8'));
+          assert.equal(report.status, 'captured');
+          assert.equal(report.schema_version, 1);
+          assert.equal(report.inspection.vertex_count, 261);
+          assert.equal(report.camera_view, 'top');
+          assert.equal(report.input_sha256, process.argv[2]);
+          assert.deepEqual(report.camera.up, [0, 0, -1]);
+          assert.equal(report.camera.position[0], report.camera.target[0]);
+          assert.ok(report.camera.position[1] > report.camera.target[1]);
+          assert.equal(report.camera.position[2], report.camera.target[2]);
+          assert.deepEqual(report.lanes.map(l => l.engine), ['spark', 'playcanvas']);
+          for (const lane of report.lanes) {
+            assert.equal(lane.status, 'captured');
+            assert.match(lane.backend, /swiftshader/i);
+            assert.equal(lane.image, lane.engine + '.png');
+            assert.ok(lane.non_background_pixels > 0);
+            assert.ok(fs.statSync('top comparison/' + lane.image).isFile());
+          }
+          assert.ok(fs.statSync('top comparison/index.html').isFile());
+          NODE
+          test "$hash" = "$(sha256sum "$fixture" | cut -d ' ' -f 1)"
+          test "$archive_hash" = "$(sha256sum "$archive" | cut -d ' ' -f 1)"
