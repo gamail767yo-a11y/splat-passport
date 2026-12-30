@@ -1,0 +1,110 @@
+name: Evidence only - canonical Splat 0.4.0 on native Windows
+on:
+  push:
+    branches:
+      - evidence/splat-v040-canonical-windows
+permissions:
+  contents: read
+jobs:
+  rebuild-exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b3d2b7ba100a4b77f2ed1bbdd4622f72b8ca2757
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+      - name: Reproduce and hash exact accepted Linux package
+        shell: bash
+        run: |
+          set -eu
+          umask 022
+          test "$(git rev-parse HEAD)" = b3d2b7ba100a4b77f2ed1bbdd4622f72b8ca2757
+          test "$(git rev-parse HEAD^{tree})" = 0b8c4b216e112ab71355ffb43113ba52cc528549
+          test "$(node --version)" = v22.24.0
+          test "$(npm --version)" = 10.9.9
+          npm ci --no-fund --no-audit
+          mkdir "$RUNNER_TEMP/canonical"
+          npm pack --pack-destination "$RUNNER_TEMP/canonical"
+          archive="$RUNNER_TEMP/canonical/splat-passport-0.4.0.tgz"
+          test "$(wc -c < "$archive")" -eq 26638
+          printf '%s  %s\n' 6034d85935bed436b13c4c3008091505ba299afd944aa42125cb6540670a5f45 "$archive" | sha256sum --check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-canonical-splat-040
+          path: ${{ runner.temp }}/canonical/splat-passport-0.4.0.tgz
+          if-no-files-found: error
+          retention-days: 3
+  windows-exact-consumer:
+    needs: rebuild-exact
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exact-canonical-splat-040
+          path: ${{ runner.temp }}/canonical
+      - name: Install exactly the Linux archive in a clean native Windows consumer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          & node -e "if (process.platform !== 'win32' || process.arch !== 'x64' || process.version !== 'v22.24.0') process.exit(1)"
+          if ($LASTEXITCODE -ne 0) { throw 'native Windows x64 Node mismatch' }
+          $expected = '6034d85935bed436b13c4c3008091505ba299afd944aa42125cb6540670a5f45'
+          $archive = Join-Path $env:RUNNER_TEMP 'canonical/splat-passport-0.4.0.tgz'
+          if ((Get-Item -LiteralPath $archive).Length -ne 26638 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'canonical bytes mismatch' }
+          Write-Host "Verified canonical Linux TGZ before install: SHA256 $expected"
+          $consumer = Join-Path $env:RUNNER_TEMP ('splat exact consumer ' + [Guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $consumer | Out-Null
+          Push-Location -LiteralPath $consumer
+          try {
+            Set-Content -LiteralPath 'package.json' -Encoding utf8NoBOM -Value '{"name":"windows-canonical-consumer","version":"0.0.0","private":true}'
+            & npm.cmd install --no-fund --no-audit --save-exact $archive
+            if ($LASTEXITCODE -ne 0) { throw 'canonical consumer install failed' }
+            $package = Join-Path $consumer 'node_modules/splat-passport'
+            $shim = Join-Path $consumer 'node_modules/.bin/splat-passport.cmd'
+            $meta = Get-Content -LiteralPath (Join-Path $package 'package.json') -Raw | ConvertFrom-Json
+            if ($meta.name -ne 'splat-passport' -or $meta.version -ne '0.4.0' -or $meta.private -ne $true) { throw 'installed metadata mismatch' }
+            if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw 'native cmd shim missing' }
+            $version = & $shim --version
+            if ($LASTEXITCODE -ne 0 -or ($version -join "`n").Trim() -ne '0.4.0') { throw 'installed version mismatch' }
+            $fixture = Join-Path $package 'examples/orbital-garden.ply'
+            $fixtureHash = '911eb475849289b105094347c95c5ce66573837fa7ea9513b38bfca62ef852ab'
+            if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'fixture hash mismatch' }
+            $direct = & $shim inspect $fixture
+            if ($LASTEXITCODE -ne 0) { throw 'installed inspect failed' }
+            $viaNpx = & npx.cmd --no-install splat-passport inspect $fixture
+            if ($LASTEXITCODE -ne 0 -or ($direct -join "`n") -cne ($viaNpx -join "`n")) { throw 'direct and npx inspect differ' }
+            $inspection = ($direct -join "`n") | ConvertFrom-Json
+            if ($inspection.status -ne 'supported' -or $inspection.schema_version -ne 1 -or $inspection.vertex_count -ne 261) { throw 'fixture inspection mismatch' }
+            & (Join-Path $consumer 'node_modules/.bin/playwright.cmd') install --only-shell chromium
+            if ($LASTEXITCODE -ne 0) { throw 'installed Playwright browser setup failed' }
+            foreach ($view in @('front','side','top')) {
+              $output = Join-Path $consumer "$view comparison with spaces"
+              & $shim compare $fixture --software --view $view --out $output
+              if ($LASTEXITCODE -ne 0) { throw "$view comparison failed" }
+              $report = Get-Content -LiteralPath (Join-Path $output 'report.json') -Raw | ConvertFrom-Json
+              if ($report.status -ne 'captured' -or $report.schema_version -ne 1 -or $report.inspection.vertex_count -ne 261 -or $report.camera_view -ne $view -or $report.input_sha256 -ne $fixtureHash) { throw "$view receipt mismatch" }
+              if (($report.lanes.engine -join ',') -ne 'spark,playcanvas') { throw 'renderer lanes mismatch' }
+              if ($view -eq 'top' -and (($report.camera.up -join ',') -ne '0,0,-1' -or $report.camera.position[1] -le $report.camera.target[1] -or $report.camera.position[0] -ne $report.camera.target[0] -or $report.camera.position[2] -ne $report.camera.target[2])) { throw 'top camera mismatch' }
+              if ($view -eq 'side' -and (($report.camera.up -join ',') -ne '0,1,0' -or $report.camera.position[0] -le $report.camera.target[0] -or $report.camera.position[1] -ne $report.camera.target[1] -or $report.camera.position[2] -ne $report.camera.target[2])) { throw 'side camera mismatch' }
+              foreach ($lane in $report.lanes) {
+                if ($lane.status -ne 'captured' -or $lane.backend -notmatch 'swiftshader' -or $lane.image -ne ($lane.engine + '.png') -or $lane.non_background_pixels -le 0) { throw "$view incomplete renderer capture" }
+                if (-not (Test-Path -LiteralPath (Join-Path $output $lane.image) -PathType Leaf)) { throw 'capture PNG missing' }
+                Write-Host "$view $($lane.engine): $($lane.non_background_pixels) non-background pixels; $($lane.backend)"
+              }
+              if (-not (Test-Path -LiteralPath (Join-Path $output 'index.html') -PathType Leaf)) { throw 'comparison HTML missing' }
+            }
+            if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fixtureHash) { throw 'fixture changed' }
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'canonical archive changed' }
+            Write-Host "PASS native Windows x64 installed canonical 0.4.0 TGZ SHA256 $expected; synthetic fixture 261 vertices; front/side/top both renderer captures"
+          } finally {
+            Pop-Location
+          }
