@@ -43,6 +43,18 @@ async function withTemp(task: (dir: string) => Promise<void>): Promise<void> {
 }
 const CLI = join(process.cwd(),'dist/src/cli.js');
 
+test('CLI and both root lockfile versions agree with private source package metadata', async () => {
+  const metadata = JSON.parse(await readFile(join(process.cwd(), 'package.json'), 'utf8'));
+  const lock = JSON.parse(await readFile(join(process.cwd(), 'package-lock.json'), 'utf8'));
+  assert.equal(metadata.name, 'splat-passport');
+  assert.equal(metadata.private, true); // GitHub archives, not a registry package.
+  assert.equal(lock.version, metadata.version);
+  assert.equal(lock.packages[''].version, metadata.version);
+  const run = spawnSync(process.execPath, [CLI, '--version'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout.trim(), metadata.version);
+});
+
 test('camera targets the actual bbox center for asymmetric coordinates', () => {
   assert.deepEqual(fitCamera({min:[2,-6,0],max:[6,-2,8]}).target,[4,-4,4]);
 });

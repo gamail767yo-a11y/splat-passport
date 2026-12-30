@@ -6,7 +6,7 @@
 
 [**View the demo — no installation**](https://gamail767yo-a11y.github.io/splat-passport/) · [Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
 
-**[Download v0.3.0 (Node.js 22+)](https://github.com/gamail767yo-a11y/splat-passport/releases/tag/v0.3.0)** · Prepacked CLI and source ZIP with SHA-256 checksums. Download the CLI archive and verify it against `SHA256SUMS` (which also lists the source ZIP). In an existing disposable npm project, run `npm install /path/to/splat-passport-0.3.0.tgz`, then `npx --no-install splat-passport --version`. This installs the published GitHub archive, not an npm registry release; npm may fetch dependencies.
+**[Download the latest published release (Node.js 22+)](https://github.com/gamail767yo-a11y/splat-passport/releases/latest)** · Prepacked CLI and source ZIP with SHA-256 checksums. Download the CLI archive and verify it against its release's `SHA256SUMS` (which also lists the source ZIP). In an existing disposable npm project, run `npm install /path/to/splat-passport-VERSION.tgz` using the exact downloaded filename, then `npx --no-install splat-passport --version` and compare the version to the release tag. The [v0.3.0 archive](https://github.com/gamail767yo-a11y/splat-passport/releases/tag/v0.3.0) remains available, but predates the new camera presets and PLY diagnostic wording in the 0.4.0 source. Do not assume a source checkout version is a published asset. This installs a GitHub archive, not an npm registry release; npm may fetch dependencies.
 
 [Worked example: A distant point made the whole scene look empty](docs/field-note.md)
 
@@ -28,10 +28,10 @@ The comparison JSON and HTML include an SHA-256 fingerprint of the input bytes a
 
 ## Install a locally packed CLI (Node.js 22+)
 
-In the source checkout, run `npm ci`, then `npm pack`. This builds the CLI and writes `splat-passport-0.3.0.tgz`. In a **different npm project**, run:
+In the source checkout, run `npm ci`, then `npm pack`. This builds the CLI and writes the source checkout package (here, `splat-passport-0.4.0.tgz`). In a **different npm project**, run:
 
 ```sh
-npm install /absolute/path/to/splat-passport-0.3.0.tgz
+npm install /absolute/path/to/splat-passport-0.4.0.tgz
 npx --no-install splat-passport --version
 ```
 
