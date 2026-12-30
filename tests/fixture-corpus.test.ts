@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -259,4 +259,35 @@ test('public inspect CLI rejects a padded fixture without a false-success receip
   assert.equal(report.code, 'payload_size');
   assert.equal(report.bounds, null);
   assert(!run.stdout.includes(path));
+});
+
+test('inspect CLI distinguishes ASCII, missing DC and higher-order SH without changing exit 2', async () => {
+  const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  const directory = await mkdtemp(join(tmpdir(), 'splat-unsupported-'));
+  try {
+    const variants = [
+      { input: Buffer.from('ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nend_header\n0\n'),
+        code: 'unsupported_format', message: /ASCII PLY/ },
+      { input: encodePLY(calibrationVertices(), PROPERTY_NAMES.filter(name => name !== 'f_dc_0')),
+        code: 'unsupported_profile', message: /Missing required DC color/ },
+      { input: Buffer.concat([makeHeader(4, [...floatProperties, { type: 'float', name: 'f_rest_0' }]), Buffer.alloc(4 * 60)]),
+        code: 'unsupported_property', message: /Higher-order spherical harmonic/ },
+    ];
+    for (const [i, variant] of variants.entries()) {
+      const path = join(directory, 'synthetic-private-path-' + i + '.ply');
+      await writeFile(path, variant.input);
+      const run = spawnSync(process.execPath, [cli, 'inspect', path], { encoding: 'utf8' });
+      assert.equal(run.status, 2, run.stderr);
+      assert.equal(run.stderr, '');
+      const report = JSON.parse(run.stdout);
+      assert.equal(report.status, 'unsupported');
+      assert.equal(report.code, variant.code);
+      assert.match(report.message, variant.message);
+      assert.equal(report.bounds, null);
+      assert(!run.stdout.includes(path));
+      assert.deepEqual(await readFile(path), variant.input);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
