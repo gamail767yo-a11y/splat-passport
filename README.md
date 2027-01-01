@@ -6,7 +6,7 @@
 
 [**View the demo — no installation**](https://gamail767yo-a11y.github.io/splat-passport/) · [Read the synthetic evidence](VERIFICATION.md) · [Full-framing report](evidence/outlier-full/index.html) · [Trimmed-framing report](evidence/outlier-trimmed/index.html) · [MIT License](LICENSE)
 
-**[Download the latest published release (Node.js 22+)](https://github.com/gamail767yo-a11y/splat-passport/releases/latest)** · Prepacked CLI and source ZIP with SHA-256 checksums. Download the CLI archive and verify it against its release's `SHA256SUMS` (which also lists the source ZIP). In an existing disposable npm project, run `npm install /path/to/splat-passport-VERSION.tgz` using the exact downloaded filename, then `npx --no-install splat-passport --version` and compare the version to the release tag. The [v0.3.0 archive](https://github.com/gamail767yo-a11y/splat-passport/releases/tag/v0.3.0) remains available, but predates the new camera presets and PLY diagnostic wording in the 0.4.0 source. Do not assume a source checkout version is a published asset. This installs a GitHub archive, not an npm registry release; npm may fetch dependencies.
+**[Download v0.4.0 (Node.js 22+)](https://github.com/gamail767yo-a11y/splat-passport/releases/tag/v0.4.0)** · [CLI archive](https://github.com/gamail767yo-a11y/splat-passport/releases/download/v0.4.0/splat-passport-0.4.0.tgz) · [Source ZIP](https://github.com/gamail767yo-a11y/splat-passport/releases/download/v0.4.0/splat-passport-v0.4.0-source.zip) · [SHA256SUMS](https://github.com/gamail767yo-a11y/splat-passport/releases/download/v0.4.0/SHA256SUMS) · [Installed CLI quickstart](#try-the-published-cli). v0.4.0 adds explicit front/side/top camera presets and clearer diagnostics for unsupported PLY profiles. Linux and native Windows x64 source and packed-consumer gates passed; the canonical archive was rebuilt on Linux, then installed and captured on native Windows. No macOS, physical GPU or browser parity claim. [v0.3.0 remains available](https://github.com/gamail767yo-a11y/splat-passport/releases/tag/v0.3.0). This is a GitHub archive, not an npm registry package.
 
 [Worked example: A distant point made the whole scene look empty](docs/field-note.md)
 
@@ -24,7 +24,31 @@ PlayCanvas observed 0 / 30,978 foreground pixels in the same two tests. [Compare
 
 The comparison JSON and HTML include an SHA-256 fingerprint of the input bytes and the installed versions of Spark, Three.js and PlayCanvas. Check those along with the camera, graphics backend and browser version before comparing runs. Matching fields do not guarantee pixel-identical output across machines. A fingerprint can link copies of a private scene; consider that before sharing.
 
-**Scope:** v0.2 reads a static binary little-endian DC-only Gaussian PLY subset, not general PLY or SOG/SPZ/RAD. The CLI requires Node 22+, and capture requires the pinned Chromium. Safari, mobile and physical Mac GPU behavior are not verified.
+**Scope:** v0.4.0 reads a static binary little-endian DC-only Gaussian PLY subset, not general PLY or SOG/SPZ/RAD. The CLI requires Node 22+, and capture requires the pinned Chromium. Safari, mobile and physical Mac GPU behavior are not verified.
+
+## Try the published CLI
+
+1. Download `splat-passport-0.4.0.tgz` and `SHA256SUMS` from the linked v0.4.0 release into the same new directory. Verify the CLI hash against the manifest with `sha256sum splat-passport-0.4.0.tgz` (Linux), `shasum -a 256 splat-passport-0.4.0.tgz` (macOS), or `Get-FileHash -Algorithm SHA256 -LiteralPath .\splat-passport-0.4.0.tgz` (PowerShell). The expected CLI SHA-256 is `6034d85935bed436b13c4c3008091505ba299afd944aa42125cb6540670a5f45`. Stop if the checksum differs.
+2. In that new disposable npm project, keep the verified archive in the directory and run:
+
+   ```sh
+   npm init -y
+   npm install --save-exact ./splat-passport-0.4.0.tgz
+   npx --no-install splat-passport --version
+   npx --no-install splat-passport inspect node_modules/splat-passport/examples/orbital-garden.ply
+   ```
+
+   Expect version `0.4.0` and an inspection of the bundled 261-vertex scene. This step does not need a browser. npm may fetch dependencies.
+3. For real software-rendered front/side/top comparisons, install the supported Chromium Headless Shell from the consumer project directory and run:
+
+   ```sh
+   npx --no-install playwright install --only-shell chromium
+   npx --no-install splat-passport compare node_modules/splat-passport/examples/orbital-garden.ply --software --view side --out passport-side
+   ```
+
+   Open `passport-side/index.html` for two captures. On Linux, the browser installation may also need system libraries (see the source instructions below). Use a fresh output directory for every run.
+
+[Main Linux CI](https://github.com/gamail767yo-a11y/splat-passport/actions/runs/52748980434) and [native Windows x64 CI](https://github.com/gamail767yo-a11y/splat-passport/actions/runs/52748980418) passed 121 unit tests, 11 browser checks and fresh packed-consumer checks. [Exact artifact verification](https://github.com/gamail767yo-a11y/splat-passport/actions/runs/52757315486) rebuilt the canonical archive and installed those same bytes on Windows to capture all three viewpoints. These are software graphics tests, not hardware performance results.
 
 ## Install a locally packed CLI (Node.js 22+)
 
@@ -63,7 +87,7 @@ npm run browser:install
 npm run demo
 ```
 
-Version 0.2 accepts one local **binary little-endian 3D Gaussian Splatting PLY** in its static, `float`-property, DC-only subset (base color without view-dependent spherical harmonics). A `.ply` extension alone does not qualify: arbitrary point clouds and ASCII or big-endian PLY are outside the supported subset. The header uses LF line endings and one ASCII space between directive tokens, matching the tested PlayCanvas loader. The tool does not silently rewrite an input layout. The limits are 64 MiB and 500,000 vertices. SPZ, SOG, RAD and streamed/paged inputs are outside this version. Only pass trusted assets that you have permission to render. Choose a new output directory. The demo writes to the new `splat-passport-demo/` directory. Open its `index.html` to review the side-by-side captures and keep `report.json` with them to record the settings and outcome. Compare output images are `spark.png` and `playcanvas.png` when both lanes render. Review the images before sharing: even without the source file, screenshots can show private locations or content.
+Version 0.4.0 accepts one local **binary little-endian 3D Gaussian Splatting PLY** in its static, `float`-property, DC-only subset (base color without view-dependent spherical harmonics). A `.ply` extension alone does not qualify: arbitrary point clouds and ASCII or big-endian PLY are outside the supported subset. The header uses LF line endings and one ASCII space between directive tokens, matching the tested PlayCanvas loader. The tool does not silently rewrite an input layout. The limits are 64 MiB and 500,000 vertices. SPZ, SOG, RAD and streamed/paged inputs are outside this version. Only pass trusted assets that you have permission to render. Choose a new output directory. The demo writes to the new `splat-passport-demo/` directory. Open its `index.html` to review the side-by-side captures and keep `report.json` with them to record the settings and outcome. Compare output images are `spark.png` and `playcanvas.png` when both lanes render. Review the images before sharing: even without the source file, screenshots can show private locations or content.
 
 Use your own local file or choose a different directory for another demo:
 
@@ -156,7 +180,7 @@ selected camera; the input bytes, original bounds and vertex inventory are
 unchanged. The option also combines with the optional framing trim below.
 A second view is additional evidence that can expose different visible
 features, not a guarantee of correctness, renderer equivalence or performance.
-The published v0.3.0 archive predates this option.
+The published v0.4.0 archive includes this option; v0.3.0 predates it.
 
 ### Recover a useful camera view when a few centers are very far away
 
